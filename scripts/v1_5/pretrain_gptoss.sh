@@ -5,8 +5,12 @@
 # Hidden Size: CLIP(1024) → GPT-OSS(2880)
 
 # 設置環境變量
-export CUDA_VISIBLE_DEVICES=0
+export CUDA_VISIBLE_DEVICES=0,1  # 使用 2 張 GPU
 export PYTHONPATH="${PYTHONPATH}:$(pwd)"
+export HF_HOME="${HOME}/.cache/huggingface"
+export TRANSFORMERS_CACHE="${HOME}/.cache/huggingface/transformers"
+export HF_DATASETS_CACHE="${HOME}/.cache/huggingface/datasets"
+mkdir -p ${HF_HOME} ${TRANSFORMERS_CACHE} ${HF_DATASETS_CACHE}
 
 # 模型參數
 MODEL_VERSION="gptoss-v1"
@@ -59,8 +63,8 @@ deepspeed llava/train/train_mem.py \
     --per_device_eval_batch_size 2 \
     --gradient_accumulation_steps ${GRAD_ACCUM} \
     --save_strategy "steps" \
-    --save_steps 5000 \
-    --save_total_limit 2 \
+    --save_steps 2000 \
+    --save_total_limit 3 \
     --learning_rate ${LEARNING_RATE} \
     --weight_decay 0. \
     --warmup_ratio 0.03 \
@@ -71,8 +75,7 @@ deepspeed llava/train/train_mem.py \
     --gradient_checkpointing True \
     --dataloader_num_workers 4 \
     --lazy_preprocess True \
-    --report_to wandb \
-    --run_name "gptoss-20b-pretrain"
+    --report_to tensorboard
 
 echo ""
 echo "=========================================="

@@ -43,3 +43,4 @@ playground/data/textvqa/
 playground/data/llava_v1_5_mix665k.json
 
 cache/
+logs/

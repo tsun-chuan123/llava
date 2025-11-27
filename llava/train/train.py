@@ -215,6 +215,17 @@ def safe_save_model_for_hf_trainer(trainer: transformers.Trainer,
     if trainer.deepspeed:
         torch.cuda.synchronize()
         trainer.save_model(output_dir)
+        # DeepSpeed 的 save_model 不會自動保存 tokenizer，需要手動保存
+        if trainer.args.should_save:
+            # 保存 tokenizer
+            if hasattr(trainer, 'tokenizer') and trainer.tokenizer is not None:
+                trainer.tokenizer.save_pretrained(output_dir)
+            # 保存 image_processor (如果有的話)
+            if hasattr(trainer.model.config, 'image_processor') and trainer.model.config.image_processor is not None:
+                try:
+                    trainer.model.config.image_processor.save_pretrained(output_dir)
+                except:
+                    pass
         return
 
     state_dict = trainer.model.state_dict()
@@ -1033,6 +1044,10 @@ def train(attn_implementation=None):
     else:
         safe_save_model_for_hf_trainer(trainer=trainer,
                                        output_dir=training_args.output_dir)
+        # 確保 tokenizer 被保存 (DeepSpeed 模式下特別重要)
+        if training_args.local_rank == 0 or training_args.local_rank == -1:
+            if hasattr(trainer, 'tokenizer') and trainer.tokenizer is not None:
+                tokenizer.save_pretrained(training_args.output_dir)
 
 
 if __name__ == "__main__":
